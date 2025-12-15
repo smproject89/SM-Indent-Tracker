@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dashboard tracking order indent untuk monitoring status produksi dan pengiriman">
+  <title>Indent Order Tracker - Dashboard</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet">
+  
+  <!-- CSS -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <!-- SheetJS for Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  
+  <!-- Chart.js for visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="container">
+      <div class="header-content">
+        <h1 class="logo">📦 Indent Tracker</h1>
+        
+        <div class="header-actions">
+          <select id="viewSelector" class="form-select" style="width: auto;">
+            <option value="admin">Admin View</option>
+            <option value="sales">Sales View</option>
+          </select>
+          
+          <select id="salesFilter" class="form-select hidden" style="width: auto;">
+            <option value="">Select Sales Person...</option>
+          </select>
+          
+          <button class="btn btn-secondary" id="themeToggle">
+            🌙 Dark Mode
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main">
+    <div class="container">
+      
+      <!-- Summary Cards -->
+      <div class="summary-grid" id="summaryCards">
+        <div class="summary-card">
+          <div class="summary-label">Total Orders</div>
+          <div class="summary-value" id="totalOrders">0</div>
+          <div class="summary-subtitle">All orders in system</div>
+        </div>
+        
+        <div class="summary-card warning">
+          <div class="summary-label">In Production</div>
+          <div class="summary-value" id="inProductionOrders">0</div>
+          <div class="summary-subtitle">Currently being processed</div>
+        </div>
+        
+        <div class="summary-card success">
+          <div class="summary-label">Completed</div>
+          <div class="summary-value" id="completedOrders">0</div>
+          <div class="summary-subtitle">Production finished</div>
+        </div>
+        
+        <div class="summary-card error">
+          <div class="summary-label">With Warnings</div>
+          <div class="summary-value" id="warningOrders">0</div>
+          <div class="summary-subtitle">Requires attention</div>
+        </div>
+      </div>
+
+      <!-- Main Dashboard Card -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📊 Order Management</h2>
+          <div class="flex gap-md">
+            <button class="btn btn-success" id="btnAddOrder">
+              ➕ Add Order
+            </button>
+            <button class="btn btn-primary" id="btnUploadExcel">
+              📤 Upload Excel
+            </button>
+            <button class="btn btn-secondary" id="btnExportExcel">
+              📥 Export Excel
+            </button>
+          </div>
+        </div>
+        
+        <div class="card-body">
+          <!-- Toolbar -->
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input 
+                  type="text" 
+                  id="searchInput" 
+                  class="form-input" 
+                  placeholder="Search orders (customer, PO, invoice...)"
+                >
+              </div>
+              
+              <div class="filter-group">
+                <select id="filterStatus" class="form-select">
+                  <option value="">All Status</option>
+                  <option value="On Going">On Going</option>
+                  <option value="Done">Done</option>
+                </select>
+                
+                <select id="filterWarning" class="form-select">
+                  <option value="">All Orders</option>
+                  <option value="warned">⚠️ With Warnings</option>
+                </select>
+              </div>
+            </div>
+            
+            <div class="toolbar-right">
+              <select id="itemsPerPage" class="form-select" style="width: auto;">
+                <option value="10">10 per page</option>
+                <option value="20" selected>20 per page</option>
+                <option value="50">50 per page</option>
+                <option value="100">100 per page</option>
+              </select>
+            </div>
+          </div>
+          
+          <!-- Table -->
+          <div class="table-container">
+            <table class="table" id="ordersTable">
+              <thead>
+                <tr>
+                  <th class="sortable" data-sort="customer_name">Customer</th>
+                  <th class="sortable" data-sort="sales_pic">Sales PIC</th>
+                  <th class="sortable" data-sort="po_number">PO Number</th>
+                  <th class="sortable" data-sort="po_date">PO Date</th>
+                  <th class="sortable" data-sort="production_status">Status</th>
+                  <th>Days</th>
+                  <th>Warning</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTableBody">
+                <tr class="no-data">
+                  <td colspan="8">
+                    <div style="padding: 2rem;">
+                      <div style="font-size: 3rem; margin-bottom: 1rem;">📭</div>
+                      <div>No orders found. Add your first order or upload Excel data.</div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <!-- Pagination -->
+          <div class="pagination" id="pagination">
+            <button class="pagination-btn" id="btnFirstPage">««</button>
+            <button class="pagination-btn" id="btnPrevPage">‹</button>
+            <div class="pagination-info" id="paginationInfo">Page 1 of 1</div>
+            <button class="pagination-btn" id="btnNextPage">›</button>
+            <button class="pagination-btn" id="btnLastPage">»»</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Add/Edit Order Modal -->
+  <div class="modal-overlay" id="orderModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="orderModalTitle">Add New Order</h3>
+        <button class="modal-close" id="closeOrderModal">×</button>
+      </div>
+      
+      <div class="modal-body">
+        <form id="orderForm">
+          <input type="hidden" id="orderId">
+          
+          <!-- Order Information -->
+          <h4 style="margin-bottom: var(--spacing-lg); color: var(--primary);">📋 Order Information</h4>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label required" for="customerName">Customer Name</label>
+              <input type="text" id="customerName" class="form-input" required>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label required" for="salesPIC">Sales PIC</label>
+              <input type="text" id="salesPIC" class="form-input" required>
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="invoiceNumber">Invoice Number</label>
+              <input type="text" id="invoiceNumber" class="form-input">
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label required" for="poNumber">PO Number</label>
+              <input type="text" id="poNumber" class="form-input" required>
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="poDate">PO Date</label>
+              <input type="date" id="poDate" class="form-input">
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="poReceivedDate">PO Received Date</label>
+              <input type="date" id="poReceivedDate" class="form-input">
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="poProcessedDate">PO Processed Date</label>
+              <input type="date" id="poProcessedDate" class="form-input">
+            </div>
+          </div>
+          
+          <!-- Production Tracking -->
+          <h4 style="margin: var(--spacing-xl) 0 var(--spacing-lg); color: var(--primary);">🏭 Production Tracking</h4>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="piHikvision">PI Hikvision Number</label>
+              <input type="text" id="piHikvision" class="form-input">
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="estimatedProductionDate">Estimated Production Date</label>
+              <input type="date" id="estimatedProductionDate" class="form-input">
+              <small class="text-muted">Manufacturer's estimate</small>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="expectedProductionDate">Expected Production Date</label>
+              <input type="date" id="expectedProductionDate" class="form-input">
+              <small class="text-muted">Customer's expectation</small>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="actualProductionDate">Actual Production Date</label>
+              <input type="date" id="actualProductionDate" class="form-input">
+              <small class="text-muted">When completed</small>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="productionNotes">Production Notes</label>
+            <textarea id="productionNotes" class="form-textarea" rows="3"></textarea>
+          </div>
+          
+          <!-- Delivery Information -->
+          <h4 style="margin: var(--spacing-xl) 0 var(--spacing-lg); color: var(--primary);">🚚 Delivery Information</h4>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="estimatedDeliveryDate">Estimated Delivery Date (ETD)</label>
+              <input type="date" id="estimatedDeliveryDate" class="form-input">
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="estimatedArrivalDate">Estimated Arrival Date (ETA)</label>
+              <input type="date" id="estimatedArrivalDate" class="form-input">
+            </div>
+          </div>
+          
+          <!-- Order Details -->
+          <h4 style="margin: var(--spacing-xl) 0 var(--spacing-lg); color: var(--primary);">📦 Order Details</h4>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="itemTypes">Item Types</label>
+              <textarea id="itemTypes" class="form-textarea" rows="3" placeholder="e.g., Camera DS-2CD2143G0-I, NVR DS-7608NI-K2"></textarea>
+              <small class="text-muted">Separate multiple items with commas or new lines</small>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="itemQuantities">Item Quantities</label>
+              <textarea id="itemQuantities" class="form-textarea" rows="3" placeholder="e.g., 10, 1"></textarea>
+              <small class="text-muted">Match order with item types above</small>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="orderNotes">Order Notes</label>
+            <textarea id="orderNotes" class="form-textarea" rows="3"></textarea>
+          </div>
+        </form>
+      </div>
+      
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="cancelOrderForm">Cancel</button>
+        <button type="button" class="btn btn-primary" id="saveOrderForm">
+          <span class="spinner hidden" id="saveSpinner"></span>
+          <span id="saveButtonText">Save Order</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Excel Upload Modal -->
+  <div class="modal-overlay" id="uploadModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">📤 Upload Excel File</h3>
+        <button class="modal-close" id="closeUploadModal">×</button>
+      </div>
+      
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Select Excel File</label>
+          <input type="file" id="excelFileInput" class="form-input" accept=".xlsx,.xls">
+          <small class="text-muted">Supported formats: .xlsx, .xls</small>
+        </div>
+        
+        <div id="uploadPreview" class="hidden" style="margin-top: var(--spacing-lg);">
+          <h4>Preview (First 5 Rows)</h4>
+          <div class="table-container" style="max-height: 300px; overflow-y: auto;">
+            <table class="table" id="previewTable">
+              <thead id="previewTableHead"></thead>
+              <tbody id="previewTableBody"></tbody>
+            </table>
+          </div>
+          <div style="margin-top: var(--spacing-md);">
+            <p><strong>Rows found:</strong> <span id="rowCount">0</span></p>
+          </div>
+        </div>
+      </div>
+      
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="cancelUpload">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmUpload" disabled>
+          <span class="spinner hidden" id="uploadSpinner"></span>
+          <span id="uploadButtonText">Import Data</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- View Order Details Modal -->
+  <div class="modal-overlay" id="viewModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">📋 Order Details</h3>
+        <button class="modal-close" id="closeViewModal">×</button>
+      </div>
+      
+      <div class="modal-body" id="viewModalBody">
+        <!-- Details will be populated dynamically -->
+      </div>
+      
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="closeViewModalBtn">Close</button>
+        <button type="button" class="btn btn-primary" id="editFromView">Edit Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Loading Overlay -->
+  <div class="loading-overlay hidden" id="loadingOverlay">
+    <div class="loading-content">
+      <div class="spinner"></div>
+      <div class="loading-text">Loading...</div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

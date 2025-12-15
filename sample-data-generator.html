@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Data Generator - Indent Tracker</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background: #0066ff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            text-decoration: none;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            background: #0052cc;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #2196f3;
+        }
+
+        .success {
+            background: #e8f5e9;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #4caf50;
+            display: none;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th,
+        td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+
+<body>
+    <div class="card">
+        <h1>📦 Sample Data Generator</h1>
+        <p class="subtitle">Generate sample Excel data for testing the Indent Tracker application</p>
+
+        <div class="info">
+            <strong>ℹ️ Information:</strong><br>
+            This tool generates a sample Excel file with 10 dummy orders. Use it to:
+            <ul>
+                <li>Test the Excel upload feature</li>
+                <li>See the expected column format</li>
+                <li>Understand the data structure</li>
+            </ul>
+        </div>
+
+        <button class="btn" onclick="generateSampleData()">📥 Download Sample Excel</button>
+        <button class="btn btn-secondary" onclick="window.close()">✕ Close</button>
+
+        <div class="success" id="successMsg">
+            <strong>✓ Success!</strong> Sample data has been downloaded!
+        </div>
+
+        <h3 style="margin-top: 30px;">Sample Data Preview (First 5 Rows)</h3>
+        <div style="overflow-x: auto;">
+            <table id="previewTable">
+                <thead>
+                    <tr>
+                        <th>Customer Name</th>
+                        <th>Sales PIC</th>
+                        <th>PO Number</th>
+                        <th>PO Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="previewBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function generateSampleData() {
+            const sampleOrders = [
+                {
+                    'Customer Name': 'PT Maju Jaya Elektronik',
+                    'Sales PIC': 'Aryo Wibowo',
+                    'Invoice Number': 'INV-2024-001',
+                    'PO Number': 'PO-2024-001',
+                    'PO Date': '2024-01-15',
+                    'PO Received Date': '2024-01-16',
+                    'PO Processed Date': '2024-01-17',
+                    'PI Hikvision': 'PI-HK-2024-001',
+                    'Estimated Production Date': '2024-02-15',
+                    'Expected Production Date': '2024-02-10',
+                    'Actual Production Date': '2024-02-12',
+                    'Production Notes': 'Production completed ahead of schedule',
+                    'Estimated Delivery Date': '2024-02-20',
+                    'Estimated Arrival Date': '2024-02-22',
+                    'Item Types': 'Camera DS-2CD2143G0-I, NVR DS-7608NI-K2',
+                    'Item Quantities': '10, 1',
+                    'Order Notes': 'Priority order for new branch'
+                },
+                {
+                    'Customer Name': 'CV Berkah Security',
+                    'Sales PIC': 'Siti Nurhaliza',
+                    'Invoice Number': 'INV-2024-002',
+                    'PO Number': 'PO-2024-002',
+                    'PO Date': '2024-01-20',
+                    'PO Received Date': '2024-01-21',
+                    'PO Processed Date': '2024-01-22',
+                    'PI Hikvision': 'PI-HK-2024-002',
+                    'Estimated Production Date': '2024-02-28',
+                    'Expected Production Date': '2024-02-25',
+                    'Actual Production Date': '',
+                    'Production Notes': 'In production, on schedule',
+                    'Estimated Delivery Date': '2024-03-05',
+                    'Estimated Arrival Date': '',
+                    'Item Types': 'Dome Camera DS-2CE56D0T, DVR DS-7204HQHI-K1',
+                    'Item Quantities': '20, 2',
+                    'Order Notes': 'Standard delivery'
+                },
+                {
+                    'Customer Name': 'PT Teknologi Mandiri',
+                    'Sales PIC': 'Aryo Wibowo',
+                    'Invoice Number': 'INV-2024-003',
+                    'PO Number': 'PO-2024-003',
+                    'PO Date': '2024-02-01',
+                    'PO Received Date': '2024-02-02',
+                    'PO Processed Date': '2024-02-03',
+                    'PI Hikvision': 'PI-HK-2024-003',
+                    'Estimated Production Date': '2024-03-10',
+                    'Expected Production Date': '2024-03-05',
+                    'Actual Production Date': '',
+                    'Production Notes': 'Large order, manufacturing in progress',
+                    'Estimated Delivery Date': '2024-03-15',
+                    'Estimated Arrival Date': '',
+                    'Item Types': 'PTZ Camera DS-2DE4A225IW-DE, NVR DS-7732NI-K4',
+                    'Item Quantities': '5, 3',
+                    'Order Notes': 'Premium customer - expedite if possible'
+                },
+                {
+                    'Customer Name': 'UD Sentosa Makmur',
+                    'Sales PIC': 'Budi Santoso',
+                    'Invoice Number': 'INV-2024-004',
+                    'PO Number': 'PO-2024-004',
+                    'PO Date': '2024-01-10',
+                    'PO Received Date': '2024-01-11',
+                    'PO Processed Date': '2024-01-12',
+                    'PI Hikvision': 'PI-HK-2024-004',
+                    'Estimated Production Date': '2024-02-05',
+                    'Expected Production Date': '2024-02-01',
+                    'Actual Production Date': '2024-02-08',
+                    'Production Notes': 'Delayed due to component shortage - customer notified',
+                    'Estimated Delivery Date': '2024-02-12',
+                    'Estimated Arrival Date': '2024-02-14',
+                    'Item Types': 'Bullet Camera DS-2CE16D0T-IT3F',
+                    'Item Quantities': '15',
+                    'Order Notes': 'Delivered with delay notice'
+                },
+                {
+                    'Customer Name': 'PT Cahaya Abadi',
+                    'Sales PIC': 'Siti Nurhaliza',
+                    'Invoice Number': 'INV-2024-005',
+                    'PO Number': 'PO-2024-005',
+                    'PO Date': '2024-02-10',
+                    'PO Received Date': '2024-02-11',
+                    'PO Processed Date': '2024-02-12',
+                    'PI Hikvision': '',
+                    'Estimated Production Date': '',
+                    'Expected Production Date': '2024-03-15',
+                    'Actual Production Date': '',
+                    'Production Notes': 'Waiting for PI from manufacturer',
+                    'Estimated Delivery Date': '',
+                    'Estimated Arrival Date': '',
+                    'Item Types': 'ColorVu Camera DS-2CE72DFT-F, Turbo HD DVR',
+                    'Item Quantities': '8, 1',
+                    'Order Notes': 'New product line - PI pending'
+                },
+                {
+                    'Customer Name': 'CV Global System',
+                    'Sales PIC': 'Rudi Hermawan',
+                    'Invoice Number': 'INV-2024-006',
+                    'PO Number': 'PO-2024-006',
+                    'PO Date': '2024-01-25',
+                    'PO Received Date': '2024-01-26',
+                    'PO Processed Date': '2024-01-27',
+                    'PI Hikvision': 'PI-HK-2024-006',
+                    'Estimated Production Date': '2024-02-20',
+                    'Expected Production Date': '2024-02-18',
+                    'Actual Production Date': '2024-02-19',
+                    'Production Notes': 'Completed on time',
+                    'Estimated Delivery Date': '2024-02-25',
+                    'Estimated Arrival Date': '2024-02-27',
+                    'Item Types': 'IP Camera DS-2CD1023G0-I, PoE Switch',
+                    'Item Quantities': '12, 2',
+                    'Order Notes': 'Standard fulfillment'
+                },
+                {
+                    'Customer Name': 'PT Omega Electronics',
+                    'Sales PIC': 'Aryo Wibowo',
+                    'Invoice Number': 'INV-2024-007',
+                    'PO Number': 'PO-2024-007',
+                    'PO Date': '2024-02-05',
+                    'PO Received Date': '2024-02-06',
+                    'PO Processed Date': '2024-02-07',
+                    'PI Hikvision': 'PI-HK-2024-007',
+                    'Estimated Production Date': '2024-03-01',
+                    'Expected Production Date': '2024-02-28',
+                    'Actual Production Date': '',
+                    'Production Notes': 'Manufacturing on schedule',
+                    'Estimated Delivery Date': '2024-03-06',
+                    'Estimated Arrival Date': '',
+                    'Item Types': 'AcuSense Camera DS-2CD2346G2-ISU',
+                    'Item Quantities': '6',
+                    'Order Notes': 'High-end model for flagship project'
+                },
+                {
+                    'Customer Name': 'UD Mitra Sejati',
+                    'Sales PIC': 'Budi Santoso',
+                    'Invoice Number': 'INV-2024-008',
+                    'PO Number': 'PO-2024-008',
+                    'PO Date': '2024-01-05',
+                    'PO Received Date': '2024-01-06',
+                    'PO Processed Date': '2024-01-07',
+                    'PI Hikvision': 'PI-HK-2024-008',
+                    'Estimated Production Date': '2024-01-25',
+                    'Expected Production Date': '2024-01-20',
+                    'Actual Production Date': '2024-01-28',
+                    'Production Notes': 'Minor delay, shipped immediately after completion',
+                    'Estimated Delivery Date': '2024-02-01',
+                    'Estimated Arrival Date': '2024-02-03',
+                    'Item Types': 'Analog Camera, DVR 8 Channel',
+                    'Item Quantities': '25, 3',
+                    'Order Notes': 'Bulk order - completed'
+                },
+                {
+                    'Customer Name': 'PT Sarana Digital',
+                    'Sales PIC': 'Rudi Hermawan',
+                    'Invoice Number': 'INV-2024-009',
+                    'PO Number': 'PO-2024-009',
+                    'PO Date': '2024-02-15',
+                    'PO Received Date': '2024-02-16',
+                    'PO Processed Date': '2024-02-17',
+                    'PI Hikvision': 'PI-HK-2024-009',
+                    'Estimated Production Date': '2024-03-20',
+                    'Expected Production Date': '2024-03-18',
+                    'Actual Production Date': '',
+                    'Production Notes': 'Production started, 30% complete',
+                    'Estimated Delivery Date': '2024-03-25',
+                    'Estimated Arrival Date': '',
+                    'Item Types': 'Thermal Camera DS-2TD2617B-6/PA, NVR',
+                    'Item Quantities': '3, 1',
+                    'Order Notes': 'Special thermal imaging for industrial use'
+                },
+                {
+                    'Customer Name': 'CV Jaya Makmur',
+                    'Sales PIC': 'Siti Nurhaliza',
+                    'Invoice Number': 'INV-2024-010',
+                    'PO Number': 'PO-2024-010',
+                    'PO Date': '2024-02-08',
+                    'PO Received Date': '2024-02-09',
+                    'PO Processed Date': '2024-02-10',
+                    'PI Hikvision': 'PI-HK-2024-010',
+                    'Estimated Production Date': '2024-03-08',
+                    'Expected Production Date': '2024-03-10',
+                    'Actual Production Date': '',
+                    'Production Notes': 'Standard processing',
+                    'Estimated Delivery Date': '2024-03-13',
+                    'Estimated Arrival Date': '',
+                    'Item Types': 'Dome Camera DS-2CD2143G2-I, Switch PoE',
+                    'Item Quantities': '18, 3',
+                    'Order Notes': 'Replacement for old system'
+                }
+            ];
+
+            // Generate Excel file
+            const ws = XLSX.utils.json_to_sheet(sampleOrders);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Sample Orders');
+
+            // Auto-adjust column widths
+            const maxWidth = 30;
+            const wscols = [
+                { wch: 25 }, // Customer Name
+                { wch: 15 }, // Sales PIC
+                { wch: 15 }, // Invoice Number
+                { wch: 15 }, // PO Number
+                { wch: 12 }, // PO Date
+                { wch: 18 }, // PO Received Date
+                { wch: 18 }, // PO Processed Date
+                { wch: 18 }, // PI Hikvision
+                { wch: 22 }, // Estimated Production Date
+                { wch: 22 }, // Expected Production Date
+                { wch: 22 }, // Actual Production Date
+                { wch: 30 }, // Production Notes
+                { wch: 22 }, // Estimated Delivery Date
+                { wch: 22 }, // Estimated Arrival Date
+                { wch: 35 }, // Item Types
+                { wch: 15 }, // Item Quantities
+                { wch: 30 }, // Order Notes
+            ];
+            ws['!cols'] = wscols;
+
+            // Download file
+            XLSX.writeFile(wb, 'sample-indent-orders.xlsx');
+
+            // Show success message
+            document.getElementById('successMsg').style.display = 'block';
+            setTimeout(() => {
+                document.getElementById('successMsg').style.display = 'none';
+            }, 3000);
+
+            // Update preview table
+            updatePreview(sampleOrders);
+        }
+
+        function updatePreview(data) {
+            const tbody = document.getElementById('previewBody');
+            tbody.innerHTML = '';
+
+            data.slice(0, 5).forEach(order => {
+                const tr = document.createElement('tr');
+                const status = order['Actual Production Date'] ? 'Done' : 'On Going';
+                tr.innerHTML = `
+          <td>${order['Customer Name']}</td>
+          <td>${order['Sales PIC']}</td>
+          <td><code>${order['PO Number']}</code></td>
+          <td>${order['PO Date']}</td>
+          <td><span style="padding: 4px 8px; border-radius: 4px; font-size: 12px; background: ${status === 'Done' ? '#e8f5e9' : '#fff3cd'}; color: ${status === 'Done' ? '#2e7d32' : '#856404'};">${status}</span></td>
+        `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Initialize preview on load
+        window.addEventListener('DOMContentLoaded', () => {
+            const sampleData = [
+                { 'Customer Name': 'PT Maju Jaya Elektronik', 'Sales PIC': 'Aryo Wibowo', 'PO Number': 'PO-2024-001', 'PO Date': '2024-01-15', 'Actual Production Date': '2024-02-12' },
+                { 'Customer Name': 'CV Berkah Security', 'Sales PIC': 'Siti Nurhaliza', 'PO Number': 'PO-2024-002', 'PO Date': '2024-01-20', 'Actual Production Date': '' },
+                { 'Customer Name': 'PT Teknologi Mandiri', 'Sales PIC': 'Aryo Wibowo', 'PO Number': 'PO-2024-003', 'PO Date': '2024-02-01', 'Actual Production Date': '' },
+                { 'Customer Name': 'UD Sentosa Makmur', 'Sales PIC': 'Budi Santoso', 'PO Number': 'PO-2024-004', 'PO Date': '2024-01-10', 'Actual Production Date': '2024-02-08' },
+                { 'Customer Name': 'PT Cahaya Abadi', 'Sales PIC': 'Siti Nurhaliza', 'PO Number': 'PO-2024-005', 'PO Date': '2024-02-10', 'Actual Production Date': '' }
+            ];
+            updatePreview(sampleData);
+        });
+    </script>
+</body>
+
+</html>
